@@ -3,13 +3,15 @@ package com.raithunestham.auth.security;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.web.SecurityFilterChain;
-import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
-import org.springframework.http.HttpStatus;
 import org.springframework.security.web.authentication.HttpStatusEntryPoint;
+import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 @Configuration
+@EnableMethodSecurity
 public class SecurityConfig 
 {
 	
@@ -25,11 +27,17 @@ public class SecurityConfig
 	 	{
 
 	        http
-		        .exceptionHandling(exception -> exception
-		                .authenticationEntryPoint(
-		                        new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)
-		                )
-		        )
+	        .exceptionHandling(exception -> exception
+	        	    .authenticationEntryPoint(
+	        	        new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)
+	        	    )
+	        	    .accessDeniedHandler((request, response, ex) -> {
+	        	        response.setStatus(HttpStatus.FORBIDDEN.value());
+	        	        response.setContentType("text/plain");
+	        	        response.getWriter().write("Access Denied");
+	        	    })
+	        	)
+		    
 	            .csrf(csrf -> csrf.disable())
 
 	            .sessionManagement(session -> session
@@ -41,7 +49,8 @@ public class SecurityConfig
 	                .requestMatchers(
 	                    HttpMethod.POST,
 	                    "/api/auth/register",
-	                    "/api/auth/login"
+	                    "/api/auth/login",
+	                    "/api/auth/bootstrap-admin"
 	                ).permitAll()
 	                
 	                .requestMatchers(
