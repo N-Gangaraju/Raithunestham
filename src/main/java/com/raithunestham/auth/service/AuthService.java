@@ -72,6 +72,7 @@ public class AuthService
 	    // Step 3: Generate JWT token
 	    String token = jwtService.generateToken(
 	            user.getEmail(),
+	            user.getId(),
 	            user.getRole().name()
 	    );
 

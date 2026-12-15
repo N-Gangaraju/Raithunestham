@@ -26,11 +26,13 @@ public class JwtService {
 
         return Keys.hmacShaKeyFor(keyBytes);
     }
-    public String generateToken(String email, String role) {
+    public String generateToken(String email, Long userId, String role) {
 
         return Jwts.builder()
 
                 .subject(email)
+
+                .claim("userId", userId)
 
                 .claim("role", role)
 
