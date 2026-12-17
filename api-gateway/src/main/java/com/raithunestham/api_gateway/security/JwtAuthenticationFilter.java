@@ -1,0 +1,144 @@
+package com.raithunestham.api_gateway.security;
+
+import org.springframework.cloud.gateway.filter.GatewayFilterChain;
+import org.springframework.cloud.gateway.filter.GlobalFilter;
+import org.springframework.core.Ordered;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Component;
+import org.springframework.web.server.ServerWebExchange;
+
+import io.jsonwebtoken.Claims;
+import reactor.core.publisher.Mono;
+
+@Component
+public class JwtAuthenticationFilter implements GlobalFilter, Ordered {
+
+    private final JwtService jwtService;
+
+    public JwtAuthenticationFilter(JwtService jwtService) {
+        this.jwtService = jwtService;
+    }
+
+    @Override
+    public Mono<Void> filter(ServerWebExchange exchange,
+                             GatewayFilterChain chain) {
+
+        String path = exchange.getRequest().getURI().getPath();
+
+        // Public authentication endpoints
+        if (path.equals("/api/auth/register")
+                || path.equals("/api/auth/login")
+                || path.equals("/api/auth/bootstrap-admin")) {
+
+            return chain.filter(exchange);
+        }
+
+        // Read JWT from Authorization header
+        String authHeader = exchange.getRequest()
+                .getHeaders()
+                .getFirst(HttpHeaders.AUTHORIZATION);
+
+        if (authHeader == null || !authHeader.startsWith("Bearer ")) {
+            return unauthorized(exchange);
+        }
+
+        String token = authHeader.substring(7);
+
+        try {
+            Claims claims = jwtService.validateToken(token);
+
+            Long userId = jwtService.extractUserId(claims);
+            String email = jwtService.extractEmail(claims);
+            String role = jwtService.extractRole(claims);
+
+            if (userId == null || email == null || role == null) {
+                return unauthorized(exchange);
+            }
+
+            if (!role.equals("FARMER")
+                    && !role.equals("BUYER")
+                    && !role.equals("ADMIN")) {
+                return unauthorized(exchange);
+            }
+         // Farmer profile APIs are restricted to FARMER
+            if (path.startsWith("/api/farmers/profile")
+                    && !role.equals("FARMER")) {
+
+                exchange.getResponse()
+                        .setStatusCode(HttpStatus.FORBIDDEN);
+
+                return exchange.getResponse().setComplete();
+            }
+         // Only FARMER can create products
+            if (path.equals("/api/products")
+                    && exchange.getRequest().getMethod() == org.springframework.http.HttpMethod.POST
+                    && !role.equals("FARMER")) {
+
+                exchange.getResponse().setStatusCode(HttpStatus.FORBIDDEN);
+                return exchange.getResponse().setComplete();
+            }
+
+            // Only FARMER can view their own products
+            if (path.equals("/api/products/my-products") && !role.equals("FARMER")) {
+
+                exchange.getResponse().setStatusCode(HttpStatus.FORBIDDEN);
+                return exchange.getResponse().setComplete();
+            }
+            
+            System.out.println("DEBUG: path=" + path
+                    + ", method=" + exchange.getRequest().getMethod()
+                    + ", role=" + role);
+            
+            // Only FARMER can update products
+            if (path.matches("/api/products/\\d+")
+                    && exchange.getRequest().getMethod() == org.springframework.http.HttpMethod.PUT
+                    && !role.equals("FARMER")) {
+
+                exchange.getResponse().setStatusCode(HttpStatus.FORBIDDEN);
+                return exchange.getResponse().setComplete();
+            }
+         // Only FARMER can delete products
+            if (path.matches("/api/products/\\d+")
+                    && exchange.getRequest().getMethod() == org.springframework.http.HttpMethod.DELETE
+                    && !role.equals("FARMER")) {
+
+                exchange.getResponse().setStatusCode(HttpStatus.FORBIDDEN);
+                return exchange.getResponse().setComplete();
+            }
+            // Remove untrusted client-supplied identity headers
+            // Then add identity extracted from the verified JWT
+            ServerWebExchange modifiedExchange = exchange.mutate()
+                    .request(request -> request.headers(headers -> {
+
+                        headers.remove("X-User-Id");
+                        headers.remove("X-User-Role");
+                        headers.remove("X-User-Email");
+
+                        headers.set("X-User-Id", userId.toString());
+                        headers.set("X-User-Role", role);
+                        headers.set("X-User-Email", email);
+
+                    }))
+                    .build();
+
+            return chain.filter(modifiedExchange);
+
+        } catch (Exception e) {
+            return unauthorized(exchange);
+        }
+    }
+
+    private Mono<Void> unauthorized(ServerWebExchange exchange) {
+
+        exchange.getResponse()
+                .setStatusCode(HttpStatus.UNAUTHORIZED);
+
+        return exchange.getResponse().setComplete();
+    }
+
+    @Override
+    public int getOrder() {
+        return -1;
+    }
+}
