@@ -34,7 +34,7 @@ public class JwtAuthenticationFilter implements GlobalFilter, Ordered {
             return chain.filter(exchange);
         }
 
-        // Read JWT from Authorization header
+        // Read JWT from Authorization header------------------------------------
         String authHeader = exchange.getRequest()
                 .getHeaders()
                 .getFirst(HttpHeaders.AUTHORIZATION);
@@ -45,12 +45,16 @@ public class JwtAuthenticationFilter implements GlobalFilter, Ordered {
 
         String token = authHeader.substring(7);
 
-        try {
+    try {
             Claims claims = jwtService.validateToken(token);
 
             Long userId = jwtService.extractUserId(claims);
             String email = jwtService.extractEmail(claims);
             String role = jwtService.extractRole(claims);
+            
+            System.out.println("DEBUG: path====================" + path
+                    + ", method=================" + exchange.getRequest().getMethod()
+                    + ", role===========" + role);
 
             if (userId == null || email == null || role == null) {
                 return unauthorized(exchange);
@@ -61,7 +65,9 @@ public class JwtAuthenticationFilter implements GlobalFilter, Ordered {
                     && !role.equals("ADMIN")) {
                 return unauthorized(exchange);
             }
-         // Farmer profile APIs are restricted to FARMER
+            
+            
+            // Farmer profile APIs are restricted to FARMER-----------------------------
             if (path.startsWith("/api/farmers/profile")
                     && !role.equals("FARMER")) {
 
@@ -70,7 +76,9 @@ public class JwtAuthenticationFilter implements GlobalFilter, Ordered {
 
                 return exchange.getResponse().setComplete();
             }
-         // Only FARMER can create products
+            
+            
+            //Only FARMER can create products-------------------------------------------------
             if (path.equals("/api/products")
                     && exchange.getRequest().getMethod() == org.springframework.http.HttpMethod.POST
                     && !role.equals("FARMER")) {
@@ -79,7 +87,7 @@ public class JwtAuthenticationFilter implements GlobalFilter, Ordered {
                 return exchange.getResponse().setComplete();
             }
 
-            // Only FARMER can view their own products
+            // Only FARMER can view their own products-------------------------------------
             if (path.equals("/api/products/my-products") && !role.equals("FARMER")) {
 
                 exchange.getResponse().setStatusCode(HttpStatus.FORBIDDEN);
@@ -90,7 +98,8 @@ public class JwtAuthenticationFilter implements GlobalFilter, Ordered {
                     + ", method=" + exchange.getRequest().getMethod()
                     + ", role=" + role);
             
-            // Only FARMER can update products
+            
+            // Only FARMER can update products----------------------------------------------
             if (path.matches("/api/products/\\d+")
                     && exchange.getRequest().getMethod() == org.springframework.http.HttpMethod.PUT
                     && !role.equals("FARMER")) {
@@ -98,7 +107,9 @@ public class JwtAuthenticationFilter implements GlobalFilter, Ordered {
                 exchange.getResponse().setStatusCode(HttpStatus.FORBIDDEN);
                 return exchange.getResponse().setComplete();
             }
-         // Only FARMER can delete products
+            
+            
+            // Only FARMER can delete products--------------------------------------------------
             if (path.matches("/api/products/\\d+")
                     && exchange.getRequest().getMethod() == org.springframework.http.HttpMethod.DELETE
                     && !role.equals("FARMER")) {
@@ -106,8 +117,53 @@ public class JwtAuthenticationFilter implements GlobalFilter, Ordered {
                 exchange.getResponse().setStatusCode(HttpStatus.FORBIDDEN);
                 return exchange.getResponse().setComplete();
             }
+            
+            // Only BUYER can place orders------------------------------------------
+            if (path.equals("/api/orders")
+                    && exchange.getRequest().getMethod() == org.springframework.http.HttpMethod.POST
+                    && !role.equals("BUYER")) {
+
+                exchange.getResponse().setStatusCode(HttpStatus.FORBIDDEN);
+                return exchange.getResponse().setComplete();
+            }
+            
+            // Only BUYER can view their own orders---------------------------------------
+            if (path.equals("/api/orders/my-orders")
+                    && !role.equals("BUYER")) {
+
+                exchange.getResponse().setStatusCode(HttpStatus.FORBIDDEN);
+                return exchange.getResponse().setComplete();
+            }
+
+            // Only FARMER can view orders received for their products---------------------------
+            if (path.equals("/api/orders/farmer-orders")
+                    && !role.equals("FARMER")) {
+
+                exchange.getResponse().setStatusCode(HttpStatus.FORBIDDEN);
+                return exchange.getResponse().setComplete();
+            }
+            
+            // Only FARMER can update order status---------------------------------------------
+            if (path.matches("/api/orders/\\d+/status")
+                    && exchange.getRequest().getMethod()
+                            == org.springframework.http.HttpMethod.PUT
+                    && !role.equals("FARMER")) {
+
+                exchange.getResponse().setStatusCode(HttpStatus.FORBIDDEN);
+                return exchange.getResponse().setComplete();
+            }
+            
+            // Only BUYER can cancel their orders--------------------------------------------
+            if (path.matches("/api/orders/\\d+/cancel")
+                    && exchange.getRequest().getMethod()
+                            == org.springframework.http.HttpMethod.DELETE
+                    && !role.equals("BUYER")) {
+
+                exchange.getResponse().setStatusCode(HttpStatus.FORBIDDEN);
+                return exchange.getResponse().setComplete();
+            }
             // Remove untrusted client-supplied identity headers
-            // Then add identity extracted from the verified JWT
+            // Then add identity extracted from the verified JWT--------------------------------
             ServerWebExchange modifiedExchange = exchange.mutate()
                     .request(request -> request.headers(headers -> {
 
@@ -124,7 +180,9 @@ public class JwtAuthenticationFilter implements GlobalFilter, Ordered {
 
             return chain.filter(modifiedExchange);
 
-        } catch (Exception e) {
+        } 
+    	catch (Exception e) 
+    	{
             return unauthorized(exchange);
         }
     }

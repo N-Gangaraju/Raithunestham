@@ -117,4 +117,39 @@ public class ProductController {
             @RequestParam Long villageId) {
         return ResponseEntity.ok(productService.filterByVillage(villageId));
     }
+    @GetMapping("/{productId}")
+    public ResponseEntity<ProductResponse> getProductById(
+            @PathVariable Long productId) {
+
+        return ResponseEntity.ok(productService.getProductById(productId));
+    }
+    @PutMapping("/{productId}/reduce-stock")
+    public ResponseEntity<String> reduceStock(
+            @PathVariable Long productId,
+            @RequestParam BigDecimal quantity) {
+
+        boolean reduced = productService.reduceStock(productId, quantity);
+
+        if (!reduced) {
+            return ResponseEntity.badRequest()
+                    .body("Insufficient stock or product unavailable");
+        }
+
+        return ResponseEntity.ok("Stock reduced successfully");
+    }
+    
+    @PutMapping("/{productId}/restore-stock")
+    public ResponseEntity<String> restoreStock(
+            @PathVariable Long productId,
+            @RequestParam BigDecimal quantity) {
+
+        boolean restored = productService.restoreStock(productId, quantity);
+
+        if (!restored) {
+            return ResponseEntity.badRequest()
+                    .body("Unable to restore stock");
+        }
+
+        return ResponseEntity.ok("Stock restored successfully");
+    }
 }

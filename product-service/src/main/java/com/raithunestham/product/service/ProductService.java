@@ -178,5 +178,22 @@ public class ProductService {
         return productRepository.findByActiveTrueAndVillageId(villageId)
                 .stream().map(this::mapToResponse).toList();
     }
+    public ProductResponse getProductById(Long productId) {
+
+        Product product = productRepository.findByIdAndActiveTrue(productId)
+                .orElseThrow(() -> new RuntimeException("Product not found"));
+
+        return mapToResponse(product);
+    }
+    public boolean reduceStock(Long productId, BigDecimal quantity) {
+
+        int updatedRows = productRepository.reduceStock(productId, quantity);
+
+        return updatedRows == 1;
+    }
+    public boolean restoreStock(Long productId, BigDecimal quantity) {
+        int updatedRows = productRepository.restoreStock(productId, quantity);
+        return updatedRows == 1;
+    }
     
 }

@@ -5,7 +5,11 @@ import java.util.List;
 import java.util.Optional;
 
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
 
 import com.raithunestham.product.entity.Product;
 
@@ -29,4 +33,30 @@ public interface ProductRepository extends JpaRepository<Product,Long> {
     List<Product> findByActiveTrueAndMandalId(Long mandalId);
 
     List<Product> findByActiveTrueAndVillageId(Long villageId);
+    
+    Optional<Product> findByIdAndActiveTrue(Long id);
+    
+    @Modifying
+    @Transactional
+    @Query("""
+        UPDATE Product p
+        SET p.quantityAvailable = p.quantityAvailable - :quantity
+        WHERE p.id = :productId
+        AND p.active = true
+        AND p.quantityAvailable >= :quantity
+        """)
+    int reduceStock(@Param("productId") Long productId,
+                    @Param("quantity") BigDecimal quantity);
+    
+    @Modifying
+    @Transactional
+    @Query("""
+        UPDATE Product p
+        SET p.quantityAvailable = p.quantityAvailable + :quantity
+        WHERE p.id = :productId
+        """)
+    int restoreStock(
+            @Param("productId") Long productId,
+            @Param("quantity") BigDecimal quantity
+    );
 }
