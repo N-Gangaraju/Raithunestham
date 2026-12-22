@@ -18,6 +18,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.raithunestham.product.dto.request.CreateProductRequest;
 import com.raithunestham.product.dto.response.ProductResponse;
+import com.raithunestham.product.entity.Product;
 import com.raithunestham.product.service.ProductService;
 
 import jakarta.validation.Valid;
@@ -151,5 +152,15 @@ public class ProductController {
         }
 
         return ResponseEntity.ok("Stock restored successfully");
+    }
+    
+    @GetMapping("/admin/all")
+    public List<Product> getAllProductsForAdmin() {
+        return productService.getAllProductsForAdmin();
+    }
+    
+    @PutMapping("/admin/{productId}/deactivate")
+    public Product deactivateProduct(@PathVariable Long productId) {
+        return productService.deactivateProduct(productId);
     }
 }

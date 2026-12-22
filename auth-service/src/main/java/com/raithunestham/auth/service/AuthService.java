@@ -1,5 +1,7 @@
 package com.raithunestham.auth.service;
 
+import java.util.List;
+
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
@@ -87,6 +89,19 @@ public class AuthService
 
 	    // Step 5: Return token and user details
 	    return new AuthResponse(token, userResponse);
+	}
+	public List<UserResponse> getAllUsers() {
+
+	    return userRepository.findAll()
+	            .stream()
+	            .map(user -> new UserResponse(
+	                    user.getId(),
+	                    user.getName(),
+	                    user.getEmail(),
+	                    user.getPhone(),
+	                    user.getRole()
+	            ))
+	            .toList();
 	}
 	
 }

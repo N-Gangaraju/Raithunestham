@@ -195,5 +195,16 @@ public class ProductService {
         int updatedRows = productRepository.restoreStock(productId, quantity);
         return updatedRows == 1;
     }
-    
+    public List<Product> getAllProductsForAdmin() {
+        return productRepository.findAll();
+    }
+    public Product deactivateProduct(Long productId) {
+
+        Product product = productRepository.findById(productId)
+                .orElseThrow(() -> new RuntimeException("Product not found"));
+
+        product.setActive(false);
+
+        return productRepository.save(product);
+    }
 }

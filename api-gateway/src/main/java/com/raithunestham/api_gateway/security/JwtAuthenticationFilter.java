@@ -94,10 +94,7 @@ public class JwtAuthenticationFilter implements GlobalFilter, Ordered {
                 return exchange.getResponse().setComplete();
             }
             
-            System.out.println("DEBUG: path=" + path
-                    + ", method=" + exchange.getRequest().getMethod()
-                    + ", role=" + role);
-            
+    
             
             // Only FARMER can update products----------------------------------------------
             if (path.matches("/api/products/\\d+")
@@ -160,6 +157,39 @@ public class JwtAuthenticationFilter implements GlobalFilter, Ordered {
                     && !role.equals("BUYER")) {
 
                 exchange.getResponse().setStatusCode(HttpStatus.FORBIDDEN);
+                return exchange.getResponse().setComplete();
+            }
+            
+            // Only ADMIN can view all registered users----------------------------------------
+            if (path.equals("/api/auth/admin/users")
+                    && !role.equals("ADMIN")) {
+
+                exchange.getResponse().setStatusCode(HttpStatus.FORBIDDEN);
+                return exchange.getResponse().setComplete();
+            }
+            // Only ADMIN can view all products------------------------------------------------
+            if (path.equals("/api/products/admin/all")
+                    && !role.equals("ADMIN")) {
+
+                exchange.getResponse().setStatusCode(HttpStatus.FORBIDDEN);
+                return exchange.getResponse().setComplete();
+            }
+            
+            // Only ADMIN can view all orders---------------------------------------------------
+            
+            if (path.equals("/api/orders/admin/all")
+                    && !role.equals("ADMIN")) {
+
+                exchange.getResponse().setStatusCode(HttpStatus.FORBIDDEN);
+
+                return exchange.getResponse().setComplete();
+            }
+            // Only ADMIN can deactivate products--------------------------------------------------
+            if (path.matches("/api/products/admin/\\d+/deactivate")
+                    && !role.equals("ADMIN")) {
+
+                exchange.getResponse().setStatusCode(HttpStatus.FORBIDDEN);
+
                 return exchange.getResponse().setComplete();
             }
             // Remove untrusted client-supplied identity headers

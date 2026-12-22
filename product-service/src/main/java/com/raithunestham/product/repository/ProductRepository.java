@@ -59,4 +59,5 @@ public interface ProductRepository extends JpaRepository<Product,Long> {
             @Param("productId") Long productId,
             @Param("quantity") BigDecimal quantity
     );
+    
 }

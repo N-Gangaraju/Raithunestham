@@ -162,7 +162,7 @@ public class OrderService {
 			                    && newStatus == OrderStatus.DELIVERED);
 
 			    if (!validTransition) {
-			        throw new RuntimeException(
+			        throw new IllegalStateException(
 			                "Invalid status transition: "
 			                + currentStatus + " to " + newStatus);
 			    }
@@ -213,5 +213,13 @@ public class OrderService {
 			    Order cancelledOrder = orderRepository.save(order);
 
 			    return mapToResponse(cancelledOrder);
+			}
+			public List<OrderResponse> getAllOrdersForAdmin() {
+
+			    List<Order> orders = orderRepository.findAll();
+
+			    return orders.stream()
+			            .map(this::mapToResponse)
+			            .toList();
 			}
 }

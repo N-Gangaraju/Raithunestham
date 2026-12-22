@@ -84,5 +84,9 @@ public class OrderController {
 
 	    return ResponseEntity.ok(response);
 	}
+	@GetMapping("/admin/all")
+	public List<OrderResponse> getAllOrdersForAdmin() {
+	    return orderService.getAllOrdersForAdmin();
+	}
 	
 }

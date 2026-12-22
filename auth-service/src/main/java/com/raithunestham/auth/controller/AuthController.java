@@ -1,5 +1,7 @@
 package com.raithunestham.auth.controller;
 
+import java.util.List;
+
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -84,6 +86,12 @@ public class AuthController {
 		    return "Welcome Admin! You can access admin services.";
 		}
 	
+		@GetMapping("/admin/users")
+		@PreAuthorize("hasRole('ADMIN')")
+		public List<UserResponse> getAllUsers() {
+		    return authService.getAllUsers();
+		}
+		
 	@PostMapping("/bootstrap-admin")
 	public String bootstrapAdmin(
 	        @Valid @RequestBody AdminBootstrapRequest request,
@@ -97,6 +105,7 @@ public class AuthController {
 
 	    return adminBootstrapService.createFirstAdmin(request, setupKey);
 	}
+	
 	
 	
 	
