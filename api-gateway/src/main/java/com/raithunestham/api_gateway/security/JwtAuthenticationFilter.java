@@ -9,6 +9,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.server.ServerWebExchange;
 
 import io.jsonwebtoken.Claims;
+import io.netty.handler.codec.http.HttpMethod;
 import reactor.core.publisher.Mono;
 
 @Component
@@ -25,6 +26,7 @@ public class JwtAuthenticationFilter implements GlobalFilter, Ordered {
                              GatewayFilterChain chain) {
 
         String path = exchange.getRequest().getURI().getPath();
+        String method = exchange.getRequest().getMethod().name();
 
         // Public authentication endpoints
         if (path.equals("/api/auth/register")
@@ -86,7 +88,15 @@ public class JwtAuthenticationFilter implements GlobalFilter, Ordered {
                 exchange.getResponse().setStatusCode(HttpStatus.FORBIDDEN);
                 return exchange.getResponse().setComplete();
             }
+            
+         // Only FARMER can upload product images
+            if (path.equals("/api/products/images")
+                    && exchange.getRequest().getMethod() == org.springframework.http.HttpMethod.POST
+                    && !role.equals("FARMER")) {
 
+                exchange.getResponse().setStatusCode(HttpStatus.FORBIDDEN);
+                return exchange.getResponse().setComplete();
+            }
             // Only FARMER can view their own products-------------------------------------
             if (path.equals("/api/products/my-products") && !role.equals("FARMER")) {
 
@@ -190,6 +200,23 @@ public class JwtAuthenticationFilter implements GlobalFilter, Ordered {
 
                 exchange.getResponse().setStatusCode(HttpStatus.FORBIDDEN);
 
+                return exchange.getResponse().setComplete();
+            }
+            // Only BUYER can start a conversation-----------------------------------------------------------
+            if (path.equals("/api/chat/conversations")
+                    && method.equals("POST")
+                    && !role.equals("BUYER")) {
+
+                exchange.getResponse().setStatusCode(HttpStatus.FORBIDDEN);
+                return exchange.getResponse().setComplete();
+            }
+
+            // Only BUYER and FARMER can access chat
+            if (path.startsWith("/api/chat/")
+                    && !role.equals("BUYER")
+                    && !role.equals("FARMER")) {
+
+                exchange.getResponse().setStatusCode(HttpStatus.FORBIDDEN);
                 return exchange.getResponse().setComplete();
             }
             // Remove untrusted client-supplied identity headers
