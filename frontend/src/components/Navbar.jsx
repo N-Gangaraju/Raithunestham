@@ -1,0 +1,107 @@
+import { Link, useNavigate, useLocation } from "react-router-dom";
+import {
+    Leaf,
+    ChevronDown,
+    UserRound,
+    Rocket
+} from "lucide-react";
+
+import {
+    getCurrentUser,
+    isLoggedIn,
+    logoutUser
+} from "../services/authUtils";
+
+function Navbar() {
+    const navigate = useNavigate();
+    const location = useLocation();
+
+    const user = getCurrentUser();
+    const loggedIn = isLoggedIn();
+
+    const handleLogout = () => {
+        logoutUser();
+        navigate("/login");
+    };
+
+    return (
+        <nav className="navbar">
+
+            <Link to="/" className="brand">
+                <div className="brand-icon">
+                    <Leaf size={42} />
+                </div>
+
+                <div>
+                    <h2>RaithuNestham</h2>
+                    <span>🌿 రైతు నేస్తం</span>
+                </div>
+            </Link>
+
+            <div className="nav-links">
+
+                <Link
+                    to="/"
+                    className={location.pathname === "/" ? "active" : ""}
+                >
+                    Home
+                </Link>
+
+                <Link
+                    to="/products"
+                    className={location.pathname.startsWith("/products") ? "active" : ""}
+                >
+                    Explore Products <ChevronDown size={15} />
+                </Link>
+
+                <Link to="/#how-it-works">
+                    How It Works
+                </Link>
+
+                <Link to="/#about">
+                    About Us
+                </Link>
+
+            </div>
+
+            <div className="nav-actions">
+
+                {loggedIn ? (
+                    <>
+                        <span className="nav-user-name">
+                            <UserRound size={18} />
+                            {user?.name || "Welcome"}
+                        </span>
+
+                        <button
+                            className="login-btn"
+                            onClick={handleLogout}
+                        >
+                            Logout
+                        </button>
+                    </>
+                ) : (
+                    <>
+                        <button
+                            className="login-btn"
+                            onClick={() => navigate("/login")}
+                        >
+                            <UserRound size={19} /> Login
+                        </button>
+
+                        <button
+                            className="get-started-btn"
+                            onClick={() => navigate("/register")}
+                        >
+                            <Rocket size={18} /> Get Started
+                        </button>
+                    </>
+                )}
+
+            </div>
+
+        </nav>
+    );
+}
+
+export default Navbar;
