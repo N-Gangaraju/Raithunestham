@@ -3,7 +3,8 @@ import {
     Leaf,
     ChevronDown,
     UserRound,
-    Rocket
+    Rocket,
+    UserCircle
 } from "lucide-react";
 
 import {
@@ -16,12 +17,17 @@ function Navbar() {
     const navigate = useNavigate();
     const location = useLocation();
 
-    const user = getCurrentUser();
+    const currentUser = getCurrentUser();
+    const user = currentUser?.user ?? currentUser;
     const loggedIn = isLoggedIn();
 
     const handleLogout = () => {
         logoutUser();
         navigate("/login");
+    };
+
+     const handleMyProfile = () => {
+    navigate("/farmer-dashboard?tab=My%20Profile");
     };
 
     return (
@@ -49,7 +55,11 @@ function Navbar() {
 
                 <Link
                     to="/products"
-                    className={location.pathname.startsWith("/products") ? "active" : ""}
+                    className={
+                        location.pathname.startsWith("/products")
+                            ? "active"
+                            : ""
+                    }
                 >
                     Explore Products <ChevronDown size={15} />
                 </Link>
@@ -72,6 +82,14 @@ function Navbar() {
                             <UserRound size={18} />
                             {user?.name || "Welcome"}
                         </span>
+
+                        <button
+                            className="login-btn"
+                            onClick={handleMyProfile}
+                        >
+                            <UserCircle size={18} />
+                            My Profile
+                        </button>
 
                         <button
                             className="login-btn"

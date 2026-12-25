@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { useParams, Link } from "react-router-dom";
 import {
     ArrowLeft,
@@ -17,11 +18,11 @@ import { getProductById } from "../services/productService";
 import paddyImage from "../assets/images/paddy.jpg";
 import bannerImage from "../assets/images/farm-2.jpg";
 import Navbar from "../components/Navbar";
-
+import { getCurrentUser, isLoggedIn } from "../services/authUtils";
 function ProductDetails() {
 
     const { id } = useParams();
-
+    const navigate = useNavigate();
     const [product, setProduct] = useState(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
@@ -189,15 +190,27 @@ function ProductDetails() {
 
                         {/* ORDER BUTTON */}
 
-                        <button
-                            className="details-order-button"
-                            onClick={() => {
-                                alert("Please login to place an order.");
-                            }}
-                        >
-                            <ShoppingCart size={23} />
-                            Order Now
-                        </button>
+                            <button
+                                className="details-order-button"
+                                onClick={() => {
+                                    const user = getCurrentUser();
+
+                                    if (!isLoggedIn() || !user?.user) {
+                                        navigate("/login");
+                                        return;
+                                    }
+
+                                    if (user.user.role !== "BUYER") {
+                                        alert("Only buyers can place orders.");
+                                        return;
+                                    }
+
+                                    navigate("/place-order/" + product.id);
+                                }}
+                            >
+                                <ShoppingCart size={23} />
+                                Order Now
+                            </button>
 
                     </div>
 
