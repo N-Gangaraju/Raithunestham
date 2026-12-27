@@ -16,6 +16,7 @@ import {
     filterProductsByVillage
 } from "../services/productService";
 import Navbar from "../components/Navbar";
+import { useLocation } from "react-router-dom";
 
 
 
@@ -33,6 +34,7 @@ function Products() {
         const [maxPrice, setMaxPrice] = useState("");
         const [appliedMinPrice, setAppliedMinPrice] = useState("");
         const [appliedMaxPrice, setAppliedMaxPrice] = useState("");
+        const [currentPage, setCurrentPage] = useState(1);
           // Location dropdown data
           const [states, setStates] = useState([]);
           const [districts, setDistricts] = useState([]);
@@ -44,6 +46,10 @@ function Products() {
           const [selectedDistrict, setSelectedDistrict] = useState("");
           const [selectedMandal, setSelectedMandal] = useState("");
           const [selectedVillage, setSelectedVillage] = useState("");
+
+           const location = useLocation();
+            const searchParams = new URLSearchParams(location.search);
+            const initialSearch = searchParams.get("search") || "";
 
           // Clear all filters
           const handleClearFilters = () => {
@@ -67,6 +73,9 @@ function Products() {
               setSortOrder("");
               setSortOpen(false);
           };
+          useEffect(() => {
+                setSearchTerm(initialSearch);
+            }, [initialSearch]);
 
        useEffect(() => {
         const fetchProducts = async () => {
@@ -207,6 +216,7 @@ const handleDistrictChange = async (districtId) => {
 
       return product.active && matchesSearch && matchesCrop && matchesMinPrice && matchesMaxPrice && matchesState && matchesDistrict && matchesMandal && matchesVillage;
   });
+
     const sortedProducts = [...filteredProducts].sort((a, b) => {
       if (sortOrder === "low-to-high") {
           return Number(a.pricePerUnit) - Number(b.pricePerUnit);
@@ -218,6 +228,22 @@ const handleDistrictChange = async (districtId) => {
 
       return 0;
   });
+
+    // PAGINATION
+
+    const productsPerPage = 8;
+
+    const totalPages = Math.ceil(
+        sortedProducts.length / productsPerPage
+    );
+
+    const indexOfLastProduct = currentPage * productsPerPage;
+    const indexOfFirstProduct = indexOfLastProduct - productsPerPage;
+
+    const currentProducts = sortedProducts.slice(
+        indexOfFirstProduct,
+        indexOfLastProduct
+    );
 
   return (
     <div className="marketplace-page">
@@ -515,54 +541,88 @@ const handleDistrictChange = async (districtId) => {
 
 ) : (
 
+    <>
+        <div className="product-grid">
 
+            {currentProducts.map((product) => (
+                <Link
+                    to={`/products/${product.id}`}
+                    className="product-card-link"
+                    key={product.id}
+                >
+                    <div className="product-card">
 
-    <div className="product-grid">
-
-        {sortedProducts.map((product) => (
-            <Link
-                to={`/products/${product.id}`}
-                className="product-card-link"
-                key={product.id}
-            >
-                <div className="product-card">
-
-                    <div className="product-image">
-                        <img
-                            src={
-                                product.imageUrl?.startsWith("https://")
-                                    ? product.imageUrl
-                                    : paddyImage
-                            }
-                            alt={product.cropName}
-                            onError={(e) => {
-                                e.currentTarget.src = paddyImage;
-                            }}
-                        />
-                    </div>
-
-                    <div className="product-info">
-                        <h3>{product.cropName}</h3>
-
-                        <p>{product.description}</p>
-
-                        <h2>
-                            ₹{Number(product.pricePerUnit).toLocaleString("en-IN")}
-                            <span> / {product.unit}</span>
-                        </h2>
-
-                        <div className="stock-label">
-                            {product.quantityAvailable} {product.unit} available
+                        <div className="product-image">
+                            <img
+                                src={
+                                    product.imageUrl?.startsWith("https://")
+                                        ? product.imageUrl
+                                        : paddyImage
+                                }
+                                alt={product.cropName}
+                                onError={(e) => {
+                                    e.currentTarget.src = paddyImage;
+                                }}
+                            />
                         </div>
 
-                        <small>Product #{product.id}</small>
+                        <div className="product-info">
+                            <h3>{product.cropName}</h3>
+
+                            <p>{product.description}</p>
+
+                            <h2>
+                                ₹{Number(product.pricePerUnit).toLocaleString("en-IN")}
+                                <span> / {product.unit}</span>
+                            </h2>
+
+                            <div className="stock-label">
+                                {product.quantityAvailable} {product.unit} available
+                            </div>
+
+                            <small>Product #{product.id}</small>
+                        </div>
+
                     </div>
+                </Link>
+            ))}
 
-                </div>
-            </Link>
-        ))}
+        </div>
 
-    </div>
+        {totalPages > 1 && (
+            <div className="products-pagination">
+
+                <button
+                    className="pagination-btn"
+                    onClick={() => setCurrentPage(prev => prev - 1)}
+                    disabled={currentPage === 1}
+                >
+                    Previous
+                </button>
+
+                {Array.from({ length: totalPages }, (_, index) => (
+                    <button
+                        key={index + 1}
+                        className={`pagination-number ${
+                            currentPage === index + 1 ? "active" : ""
+                        }`}
+                        onClick={() => setCurrentPage(index + 1)}
+                    >
+                        {index + 1}
+                    </button>
+                ))}
+
+                <button
+                    className="pagination-btn"
+                    onClick={() => setCurrentPage(prev => prev + 1)}
+                    disabled={currentPage === totalPages}
+                >
+                    Next
+                </button>
+
+            </div>
+        )}
+    </>
 
 )}
 </section>

@@ -103,5 +103,27 @@ public class AuthService
 	            ))
 	            .toList();
 	}
+	public UserResponse updateBuyerProfile(Long userId, String name, String phone) {
+
+	    User user = userRepository.findById(userId)
+	            .orElseThrow(() -> new RuntimeException("User not found"));
+
+	    if (user.getRole() != Role.BUYER) {
+	        throw new RuntimeException("Only buyers can update this profile");
+	    }
+
+	    user.setName(name);
+	    user.setPhone(phone);
+
+	    User updatedUser = userRepository.save(user);
+
+	    return new UserResponse(
+	            updatedUser.getId(),
+	            updatedUser.getName(),
+	            updatedUser.getEmail(),
+	            updatedUser.getPhone(),
+	            updatedUser.getRole()
+	    );
+	}
 	
 }

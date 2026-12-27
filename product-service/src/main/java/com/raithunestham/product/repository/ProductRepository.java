@@ -16,6 +16,7 @@ import com.raithunestham.product.entity.Product;
 @Repository
 public interface ProductRepository extends JpaRepository<Product,Long> {
 	List<Product> findByFarmerAuthUserId(Long farmerAuthUserId);
+	List<Product> findByFarmerAuthUserIdAndActiveTrue(Long farmerAuthUserId);
 
     List<Product> findByActiveTrue();
     
@@ -59,5 +60,6 @@ public interface ProductRepository extends JpaRepository<Product,Long> {
             @Param("productId") Long productId,
             @Param("quantity") BigDecimal quantity
     );
+    
     
 }

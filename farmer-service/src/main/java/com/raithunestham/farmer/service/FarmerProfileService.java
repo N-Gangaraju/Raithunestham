@@ -110,11 +110,15 @@ public class FarmerProfileService {
 
         return response;
     }
+    @Transactional(readOnly = true)
     public FarmerProfileResponse getFarmerProfile(Long authUserId) {
 
         FarmerProfile profile = farmerProfileRepository
                 .findByAuthUserId(authUserId)
-                .orElseThrow(() -> new RuntimeException("Farmer profile not found!"));
+                .orElseThrow(() -> new org.springframework.web.server.ResponseStatusException(
+                        org.springframework.http.HttpStatus.NOT_FOUND,
+                        "Farmer profile not found!"
+                ));
 
         FarmerProfileResponse response = new FarmerProfileResponse();
 
@@ -147,7 +151,10 @@ public class FarmerProfileService {
         // 1. Find existing farmer profile
         FarmerProfile profile = farmerProfileRepository
                 .findByAuthUserId(authUserId)
-                .orElseThrow(() -> new RuntimeException("Farmer profile not found!"));
+                .orElseThrow(() -> new org.springframework.web.server.ResponseStatusException(
+                        org.springframework.http.HttpStatus.NOT_FOUND,
+                        "Farmer profile not found!"
+                ));
 
         // 2. Find and validate state
         State state = stateRepository.findById(request.getStateId())

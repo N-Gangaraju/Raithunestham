@@ -19,6 +19,8 @@ import paddyImage from "../assets/images/paddy.jpg";
 import bannerImage from "../assets/images/farm-2.jpg";
 import Navbar from "../components/Navbar";
 import { getCurrentUser, isLoggedIn } from "../services/authUtils";
+import { startConversation } from "../services/chatService";
+
 function ProductDetails() {
 
     const { id } = useParams();
@@ -26,6 +28,7 @@ function ProductDetails() {
     const [product, setProduct] = useState(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
+    const [contactingFarmer, setContactingFarmer] = useState(false);
 
     useEffect(() => {
 
@@ -43,6 +46,48 @@ function ProductDetails() {
         fetchProduct();
 
     }, [id]);
+
+
+    const handleContactFarmer = async () => {
+    const user = getCurrentUser();
+
+        if (!isLoggedIn() || !user?.user) {
+            navigate("/login");
+            return;
+        }
+
+        if (user.user.role !== "BUYER") {
+            alert("Only buyers can contact farmers.");
+            return;
+        }
+
+        if (!product.farmerAuthUserId) {
+            alert("Farmer information is unavailable.");
+            return;
+        }
+
+        try {
+            setContactingFarmer(true);
+
+            const conversation = await startConversation(product.farmerAuthUserId);
+
+                console.log("Created conversation:", conversation);
+
+                localStorage.setItem("buyerActiveTab", "Messages");
+                localStorage.setItem(
+                    "buyerSelectedConversation",
+                    JSON.stringify(conversation)
+                );
+
+                navigate("/buyer-dashboard");
+
+        } catch (error) {
+            console.error("Failed to start conversation:", error);
+            alert("Unable to contact farmer. Please try again.");
+        } finally {
+            setContactingFarmer(false);
+        }
+    };
 
     if (loading) {
         return (
@@ -80,10 +125,13 @@ function ProductDetails() {
 
                 <div className="details-top">
 
-                    <Link to="/products" className="details-back">
+                    <button
+                        className="details-back"
+                        onClick={() => navigate("/products", { replace: true })}
+                    >
                         <ArrowLeft size={21} />
                         Back to Marketplace
-                    </Link>
+                    </button>
 
                     <span className="details-mini-brand">
                         <Leaf size={23} />
@@ -210,6 +258,14 @@ function ProductDetails() {
                             >
                                 <ShoppingCart size={23} />
                                 Order Now
+                            </button>
+                            <button
+                                className="details-contact-button"
+                                onClick={handleContactFarmer}
+                                disabled={contactingFarmer}
+                            >
+                                <MessageCircle size={22} />
+                                {contactingFarmer ? "Connecting..." : "Contact Farmer"}
                             </button>
 
                     </div>

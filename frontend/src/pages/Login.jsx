@@ -24,28 +24,61 @@ function Login() {
         });
     };
 
-    const handleSubmit = async (e) => {
-        e.preventDefault();
+const handleSubmit = async (e) => {
+    e.preventDefault();
 
-        try {
-            setLoading(true);
+    try {
+        setLoading(true);
 
-            const response = await loginUser(formData);
+        // Remove any previous login session
+        localStorage.removeItem("token");
+        localStorage.removeItem("user");
 
-            localStorage.setItem("token", response.token);
-            localStorage.setItem("user", JSON.stringify(response));
+        const response = await loginUser(formData);
 
-            toast.success("Login successful!");
-
-            navigate("/");
-        } catch (error) {
-            toast.error(
-                error.response?.data?.message || "Invalid email or password"
-            );
-        } finally {
-            setLoading(false);
+        // Validate login response
+        if (!response?.token || !response?.user?.role) {
+            throw new Error("Invalid login response");
         }
-    };
+
+        const role = response.user.role;
+
+        if (!["FARMER", "BUYER", "ADMIN"].includes(role)) {
+            throw new Error("Invalid user role");
+        }
+
+        // Store credentials only after successful validation
+        localStorage.setItem("token", response.token);
+        localStorage.setItem("user", JSON.stringify(response));
+
+        toast.success("Login successful!");
+
+        if (role === "FARMER") {
+            navigate("/farmer-dashboard", { replace: true });
+        } 
+        else if (role === "BUYER") {
+            navigate("/buyer-dashboard", { replace: true });
+        } 
+        else if (role === "ADMIN") {
+            navigate("/admin-dashboard", { replace: true });
+        }
+
+    } catch (error) {
+
+        // Clear any previous session
+        localStorage.removeItem("token");
+        localStorage.removeItem("user");
+
+        toast.error(
+            error.response?.data?.message ||
+            error.message ||
+            "Invalid email or password"
+        );
+
+    } finally {
+        setLoading(false);
+    }
+};
 
     return (
         <div className="login-page">

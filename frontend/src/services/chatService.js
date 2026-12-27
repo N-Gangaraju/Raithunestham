@@ -1,6 +1,14 @@
 import api from "./api";
 
-// Get farmer conversations
+// Start a conversation with a farmer
+export const startConversation = async (farmerId) => {
+    const response = await api.post(
+        `/api/chat/conversations?farmerId=${farmerId}`
+    );
+    return response.data;
+};
+
+// Get all conversations
 export const getConversations = async () => {
     const response = await api.get("/api/chat/conversations");
     return response.data;
@@ -15,10 +23,10 @@ export const getMessages = async (conversationId) => {
 };
 
 // Send a message
-export const sendMessage = async (conversationId, message) => {
+export const sendMessage = async (conversationId, content) => {
     const response = await api.post(
         `/api/chat/conversations/${conversationId}/messages`,
-        { message }
+        { content }
     );
     return response.data;
 };

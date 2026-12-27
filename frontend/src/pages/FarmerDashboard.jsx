@@ -27,10 +27,15 @@ import {
     updateOrderStatus
 } from "../services/orderService";
 
-import { getConversations } from "../services/chatService";
+import {
+    getConversations,
+    getMessages,
+    sendMessage
+} from "../services/chatService";
 
 import {
     getFarmerProfile,
+    createFarmerProfile,
     updateFarmerProfile
 } from "../services/farmerService";
 
@@ -51,7 +56,11 @@ function FarmerDashboard() {
 
     const [myProducts, setMyProducts] = useState([]);
     const [farmerOrders, setFarmerOrders] = useState([]);
-    const [conversations, setConversations] = useState([]);
+   const [conversations, setConversations] = useState([]);
+    const [selectedConversation, setSelectedConversation] = useState(null); 
+    const [chatMessages, setChatMessages] = useState([]);
+    const [newMessage, setNewMessage] = useState("");
+    const [chatLoading, setChatLoading] = useState(false);
 
     const [ordersLoading, setOrdersLoading] = useState(false);
     const [productsLoading, setProductsLoading] = useState(false);
@@ -243,6 +252,33 @@ function FarmerDashboard() {
         }
     };
 
+    //  CREATE PROFILE
+
+    const handleCreateProfile = async () => {
+        try {
+            const stateList = await getStates();
+
+            setStates(stateList);
+            setDistricts([]);
+            setMandals([]);
+            setVillages([]);
+
+            setProfileForm({
+                farmName: "",
+                address: "",
+                stateId: "",
+                districtId: "",
+                mandalId: "",
+                villageId: ""
+            });
+
+            setIsEditingProfile(true);
+
+        } catch (error) {
+            console.error("Failed to load locations:", error);
+            toast.error("Failed to load location details");
+        }
+};
 
     // EDIT PROFILE
 
@@ -296,54 +332,94 @@ function FarmerDashboard() {
     // SAVE PROFILE
 
     const handleSaveProfile = async () => {
-
         if (
-            !profileForm.farmName.trim() ||
-            !profileForm.address.trim() ||
+            !profileForm.farmName ||
+            !profileForm.address ||
             !profileForm.stateId ||
             !profileForm.districtId ||
             !profileForm.mandalId ||
             !profileForm.villageId
         ) {
-
-            toast.error("Please complete all profile fields");
+            toast.error("Please fill all profile details");
             return;
         }
 
         try {
-
             setProfileSaving(true);
 
-            const updatedProfile = await updateFarmerProfile({
+            const isUpdating = Boolean(farmerProfile);
 
-                farmName: profileForm.farmName.trim(),
-                address: profileForm.address.trim(),
-
+            const payload = {
+                farmName: profileForm.farmName,
+                address: profileForm.address,
                 stateId: Number(profileForm.stateId),
                 districtId: Number(profileForm.districtId),
                 mandalId: Number(profileForm.mandalId),
                 villageId: Number(profileForm.villageId)
+            };
 
-            });
+            const response = isUpdating
+                ? await updateFarmerProfile(payload)
+                : await createFarmerProfile(payload);
 
-            setFarmerProfile(updatedProfile);
-
+            setFarmerProfile(response);
             setIsEditingProfile(false);
 
-            toast.success("Profile updated successfully!");
-
-        } catch (error) {
-
-            console.error("Failed to update profile:", error);
-
-            toast.error(
-                error.response?.data?.message ||
-                "Failed to update profile"
+            toast.success(
+                isUpdating
+                    ? "Farmer profile updated successfully!"
+                    : "Farmer profile created successfully!"
             );
 
-        } finally {
+        } catch (error) {
+            console.error("Profile save failed:", error);
 
+            toast.error(
+                error.response?.data?.message || "Failed to save farmer profile"
+            );
+        } finally {
             setProfileSaving(false);
+        }
+    };
+
+    // OPEN CONVERSATION
+
+    const openConversation = async (conversation) => {
+        try {
+            setSelectedConversation(conversation);
+            setChatLoading(true);
+
+            const data = await getMessages(conversation.id);
+            setChatMessages(data);
+
+        } catch (error) {
+            console.error("Failed to load messages:", error);
+            toast.error("Failed to load conversation");
+        } finally {
+            setChatLoading(false);
+        }
+    };
+
+    // SEND MESSAGE
+    const handleSendMessage = async (e) => {
+        e.preventDefault();
+
+        if (!newMessage.trim() || !selectedConversation) {
+            return;
+        }
+
+        try {
+            const sentMessage = await sendMessage(
+                selectedConversation.id,
+                newMessage.trim()
+            );
+
+            setChatMessages((prev) => [...prev, sentMessage]);
+            setNewMessage("");
+
+        } catch (error) {
+            console.error("Failed to send message:", error);
+            toast.error("Failed to send message");
         }
     };
 
@@ -356,6 +432,7 @@ function FarmerDashboard() {
             setActiveTab(tab);
         }
     }, [location.search]);
+
     // LOAD ACTIVE TAB FROM NAVIGATION
 
     useEffect(() => {
@@ -469,35 +546,28 @@ function FarmerDashboard() {
 
     // FETCH FARMER PROFILE
 
-    useEffect(() => {
+   useEffect(() => {
+    const fetchFarmerProfile = async () => {
+        try {
+            setProfileLoading(true);
 
-        const fetchFarmerProfile = async () => {
+            const data = await getFarmerProfile();
+            setFarmerProfile(data);
 
-            try {
-
-                setProfileLoading(true);
-
-                const data = await getFarmerProfile();
-
-                setFarmerProfile(data);
-
-            } catch (error) {
-
-                console.error(
-                    "Failed to fetch farmer profile:",
-                    error
-                );
-
+        } catch (error) {
+            if (error.response?.status === 404) {
+                // New farmer: profile does not exist yet
+                setFarmerProfile(null);
+            } else {
+                console.error("Failed to fetch farmer profile:", error);
                 toast.error("Failed to load farmer profile");
-
-            } finally {
-
-                setProfileLoading(false);
             }
-        };
+        } finally {
+            setProfileLoading(false);
+        }
+    };
 
-        fetchFarmerProfile();
-
+    fetchFarmerProfile();
     }, []);
 
 
@@ -586,7 +656,7 @@ function FarmerDashboard() {
 
                         <div>
                             <span>FARMER DASHBOARD</span>
-                            <h2>{activeTab}</h2>
+                            
                         </div>
 
                         <div className="farmer-dashboard-badge">
@@ -759,13 +829,9 @@ function FarmerDashboard() {
 
                             <div className="farmer-products-header">
 
-                                <h3>
-                                    <b>
-                                        Hello, Farmer! Here are your listed
-                                        products. You can edit or delete them
-                                        as needed.
-                                    </b>
-                                </h3>
+                                <h2>
+                                    My Products
+                                </h2>
 
                                 <button
                                     className="add-product-btn"
@@ -1106,423 +1172,452 @@ function FarmerDashboard() {
 
                     {/* MESSAGES */}
 
-                    {activeTab === "Messages" && (
-
+                   {activeTab === "Messages" && (
                         <section className="farmer-messages-section">
 
-                            <div className="farmer-messages-heading">
-
-                                <div>
-                                    <h2>Messages</h2>
-                                    <p>
-                                        Connect and communicate with your buyers.
-                                    </p>
-                                </div>
-
-                                <span className="messages-count">
-                                    {conversations.length} Conversations
-                                </span>
-
-                            </div>
-
-
-                            {messagesLoading ? (
-
-                                <div className="farmer-messages-empty">
-                                    Loading conversations...
-                                </div>
-
-                            ) : conversations.length === 0 ? (
-
-                                <div className="farmer-messages-empty">
-
-                                    <h3>No Conversations Yet</h3>
-
-                                    <p>
-                                        When buyers contact you, their
-                                        conversations will appear here.
-                                    </p>
-
-                                </div>
-
-                            ) : (
-
-                                <div className="farmer-conversations-list">
-
-                                    {conversations.map((conversation) => (
-
-                                        <div
-                                            className="farmer-conversation-card"
-                                            key={conversation.id}
-                                        >
-
-                                            <h3>
-                                                Buyer #{conversation.buyerId}
-                                            </h3>
-
-                                            <p>
-                                                Conversation ID: {conversation.id}
-                                            </p>
-
-                                            <button
-                                                onClick={() =>
-                                                    console.log(conversation)
-                                                }
-                                            >
-                                                Open Conversation
-                                            </button>
-
-                                        </div>
-
-                                    ))}
-
-                                </div>
-
-                            )}
-
-                        </section>
-
-                    )}
-
-
-                    {/* MY PROFILE */}
-
-                    {activeTab === "My Profile" && (
-
-                        <section className="farmer-profile-section">
-
-                            {profileLoading ? (
-
-                                <p>Loading profile...</p>
-
-                            ) : farmerProfile ? (
-
+                            {!selectedConversation ? (
                                 <>
-
-                                    {/* PROFILE HEADING */}
-
-                                    <div className="farmer-profile-heading">
-
-                                        <div className="farmer-profile-avatar">
-                                            {userDetails?.name
-                                                ?.charAt(0)
-                                                ?.toUpperCase()}
+                                    <div className="farmer-messages-heading">
+                                        <div>
+                                            <h2>Messages</h2>
+                                            <p>Connect and communicate with your buyers.</p>
                                         </div>
+
+                                        <span className="messages-count">
+                                            {conversations.length} Conversations
+                                        </span>
+                                    </div>
+
+                                    {messagesLoading ? (
+                                        <div className="farmer-messages-empty">
+                                            Loading conversations...
+                                        </div>
+                                    ) : conversations.length === 0 ? (
+                                        <div className="farmer-messages-empty">
+                                            <h3>No Conversations Yet</h3>
+                                            <p>
+                                                When buyers contact you, their conversations
+                                                will appear here.
+                                            </p>
+                                        </div>
+                                    ) : (
+                                        <div className="farmer-conversations-list">
+
+                                            {conversations.map((conversation) => (
+                                                <div
+                                                    className="farmer-conversation-card"
+                                                    key={conversation.id}
+                                                >
+                                                    <h3>
+                                                        Buyer #{conversation.buyerAuthUserId}
+                                                    </h3>
+
+                                                    <p>
+                                                        Conversation ID: {conversation.id}
+                                                    </p>
+
+                                                    <button
+                                                        onClick={() => openConversation(conversation)}
+                                                    >
+                                                        Open Conversation
+                                                    </button>
+                                                </div>
+                                            ))}
+
+                                        </div>
+                                    )}
+                                </>
+                            ) : (
+                                <div className="farmer-chat-window">
+
+                                    <div className="farmer-chat-header">
+                                        <button
+                                            onClick={() => {
+                                                setSelectedConversation(null);
+                                                setChatMessages([]);
+                                            }}
+                                        >
+                                            ← Back
+                                        </button>
 
                                         <div>
-                                            <h2>{userDetails?.name}</h2>
-                                            <p>{farmerProfile.farmName}</p>
-                                            <span>FARMER</span>
+                                            <h2>
+                                                Buyer #{selectedConversation.buyerAuthUserId}
+                                            </h2>
+                                            <p>RaithuNestham Chat</p>
                                         </div>
+                                    </div>
 
-                                        <button
-                                            className="edit-profile-btn"
-                                            onClick={handleEditProfile}
-                                            disabled={isEditingProfile}
-                                        >
-                                            Edit Profile
-                                        </button>
+                                    <div className="farmer-chat-messages">
+
+                                        {chatLoading ? (
+                                            <p>Loading messages...</p>
+                                        ) : chatMessages.length === 0 ? (
+                                            <p className="empty-chat">
+                                                No messages yet. Start the conversation!
+                                            </p>
+                                        ) : (
+                                            chatMessages.map((message) => (
+                                                <div
+                                                    key={message.id}
+                                                    className={
+                                                        message.senderAuthUserId === userDetails?.id
+                                                            ? "chat-message sent"
+                                                            : "chat-message received"
+                                                    }
+                                                >
+                                                    <p>{message.content}</p>
+
+                                                    <small>
+                                                        {new Date(message.sentAt).toLocaleString()}
+                                                    </small>
+                                                </div>
+                                            ))
+                                        )}
 
                                     </div>
 
+                                    <form
+                                        className="farmer-chat-input"
+                                        onSubmit={handleSendMessage}
+                                    >
+                                        <input
+                                            type="text"
+                                            placeholder="Type your message..."
+                                            value={newMessage}
+                                            onChange={(e) => setNewMessage(e.target.value)}
+                                        />
 
-                                    {/* PROFILE CARD */}
+                                        <button type="submit">
+                                            Send
+                                        </button>
+                                    </form>
 
-                                    <div className="farmer-profile-card">
+                                </div>
+                            )}
 
-                                        {isEditingProfile ? (
+                        </section>
+                    )}
 
-                                            <div className="farmer-edit-profile-card">
+                    {/* MY PROFILE */}
 
-                                                <h2>Edit Farmer Profile</h2>
+                                {activeTab === "My Profile" && (
 
+                                    <section className="farmer-profile-section">
 
-                                                {/* FARM NAME */}
+                                        {profileLoading ? (
 
-                                                <div className="profile-form-group">
-
-                                                    <label>Farm Name</label>
-
-                                                    <input
-                                                        type="text"
-                                                        value={profileForm.farmName}
-                                                        onChange={(e) =>
-                                                            setProfileForm(prev => ({
-                                                                ...prev,
-                                                                farmName: e.target.value
-                                                            }))
-                                                        }
-                                                    />
-
-                                                </div>
-
-
-                                                {/* ADDRESS */}
-
-                                                <div className="profile-form-group">
-
-                                                    <label>Complete Address</label>
-
-                                                    <textarea
-                                                        value={profileForm.address}
-                                                        onChange={(e) =>
-                                                            setProfileForm(prev => ({
-                                                                ...prev,
-                                                                address: e.target.value
-                                                            }))
-                                                        }
-                                                    />
-
-                                                </div>
-
-
-                                                {/* STATE */}
-
-                                                <div className="profile-form-group">
-
-                                                    <label>State</label>
-
-                                                    <select
-                                                        value={profileForm.stateId}
-                                                        onChange={handleProfileStateChange}
-                                                    >
-
-                                                        <option value="">
-                                                            Select State
-                                                        </option>
-
-                                                        {states.map(state => (
-
-                                                            <option
-                                                                key={state.id}
-                                                                value={state.id}
-                                                            >
-                                                                {state.stateName}
-                                                            </option>
-
-                                                        ))}
-
-                                                    </select>
-
-                                                </div>
-
-
-                                                {/* DISTRICT */}
-
-                                                <div className="profile-form-group">
-
-                                                    <label>District</label>
-
-                                                    <select
-                                                        value={profileForm.districtId}
-                                                        onChange={handleProfileDistrictChange}
-                                                        disabled={!profileForm.stateId}
-                                                    >
-
-                                                        <option value="">
-                                                            Select District
-                                                        </option>
-
-                                                        {districts.map(district => (
-
-                                                            <option
-                                                                key={district.id}
-                                                                value={district.id}
-                                                            >
-                                                                {district.districtName}
-                                                            </option>
-
-                                                        ))}
-
-                                                    </select>
-
-                                                </div>
-
-
-                                                {/* MANDAL */}
-
-                                                <div className="profile-form-group">
-
-                                                    <label>Mandal</label>
-
-                                                    <select
-                                                        value={profileForm.mandalId}
-                                                        onChange={handleProfileMandalChange}
-                                                        disabled={!profileForm.districtId}
-                                                    >
-
-                                                        <option value="">
-                                                            Select Mandal
-                                                        </option>
-
-                                                        {mandals.map(mandal => (
-
-                                                            <option
-                                                                key={mandal.id}
-                                                                value={mandal.id}
-                                                            >
-                                                                {mandal.mandalName}
-                                                            </option>
-
-                                                        ))}
-
-                                                    </select>
-
-                                                </div>
-
-
-                                                {/* VILLAGE */}
-
-                                                <div className="profile-form-group">
-
-                                                    <label>Village</label>
-
-                                                    <select
-                                                        value={profileForm.villageId}
-                                                        onChange={(e) =>
-                                                            setProfileForm(prev => ({
-                                                                ...prev,
-                                                                villageId: e.target.value
-                                                            }))
-                                                        }
-                                                        disabled={!profileForm.mandalId}
-                                                    >
-
-                                                        <option value="">
-                                                            Select Village
-                                                        </option>
-
-                                                        {villages.map(village => (
-
-                                                            <option
-                                                                key={village.id}
-                                                                value={village.id}
-                                                            >
-                                                                {village.villageName}
-                                                            </option>
-
-                                                        ))}
-
-                                                    </select>
-
-                                                </div>
-
-
-                                                {/* FORM BUTTONS */}
-
-                                                <div className="profile-form-actions">
-
-                                                    <button
-                                                        className="save-profile-btn"
-                                                        onClick={handleSaveProfile}
-                                                        disabled={profileSaving}
-                                                    >
-                                                        {profileSaving
-                                                            ? "Saving..."
-                                                            : "Save Changes"}
-                                                    </button>
-
-
-                                                    <button
-                                                        className="cancel-profile-btn"
-                                                        onClick={() =>
-                                                            setIsEditingProfile(false)
-                                                        }
-                                                        disabled={profileSaving}
-                                                    >
-                                                        Cancel
-                                                    </button>
-
-                                                </div>
-
-                                            </div>
+                                            <p>Loading profile...</p>
 
                                         ) : (
 
                                             <>
 
-                                                {/* PROFILE DETAILS */}
+                                                {/* PROFILE HEADING */}
 
-                                                <div className="farmer-profile-header">
+                                                {farmerProfile && !isEditingProfile && (
 
-                                                    <div className="farmer-profile-avatar">
-                                                        {userDetails?.name
-                                                            ?.charAt(0)
-                                                            ?.toUpperCase()}
+                                                    <div className="farmer-profile-heading">
+
+                                                        <div className="farmer-profile-avatar">
+                                                            {userDetails?.name
+                                                                ?.charAt(0)
+                                                                ?.toUpperCase()}
+                                                        </div>
+
+                                                        <div>
+                                                            <h2>{userDetails?.name}</h2>
+                                                            <p>{farmerProfile.farmName}</p>
+                                                            <span>FARMER</span>
+                                                        </div>
+
+                                                        <button
+                                                            className="edit-profile-btn"
+                                                            onClick={handleEditProfile}
+                                                        >
+                                                            Edit Profile
+                                                        </button>
+
                                                     </div>
 
-                                                    <div>
-                                                        <h2>{userDetails?.name}</h2>
-                                                        <p>{farmerProfile.farmName}</p>
-                                                        <span>FARMER</span>
-                                                    </div>
-
-                                                </div>
+                                                )}
 
 
-                                                <div className="farmer-profile-details">
+                                                {/* PROFILE CARD */}
 
-                                                    <div className="profile-detail">
-                                                        <label>Full Name</label>
-                                                        <p>
-                                                            {userDetails?.name ||
-                                                                "Not available"}
-                                                        </p>
-                                                    </div>
+                                                <div className="farmer-profile-card">
 
+                                                    {isEditingProfile ? (
 
-                                                    <div className="profile-detail">
-                                                        <label>Email Address</label>
-                                                        <p>
-                                                            {userDetails?.email ||
-                                                                "Not available"}
-                                                        </p>
-                                                    </div>
+                                                        <div className="farmer-edit-profile-card">
 
+                                                            <h2>
+                                                                {farmerProfile
+                                                                    ? "Edit Farmer Profile"
+                                                                    : "Complete Your Farmer Profile 🌾"}
+                                                            </h2>
 
-                                                    <div className="profile-detail">
-                                                        <label>Phone Number</label>
-                                                        <p>
-                                                            {userDetails?.phone ||
-                                                                "Not available"}
-                                                        </p>
-                                                    </div>
+                                                            {/* FARM NAME */}
 
+                                                            <div className="profile-form-group">
+                                                                <label>Farm Name</label>
 
-                                                    <div className="profile-detail">
-                                                        <label>Farm Name</label>
-                                                        <p>{farmerProfile.farmName}</p>
-                                                    </div>
+                                                                <input
+                                                                    type="text"
+                                                                    value={profileForm.farmName}
+                                                                    onChange={(e) =>
+                                                                        setProfileForm(prev => ({
+                                                                            ...prev,
+                                                                            farmName: e.target.value
+                                                                        }))
+                                                                    }
+                                                                />
+                                                            </div>
 
 
-                                                    <div className="profile-detail">
-                                                        <label>State</label>
-                                                        <p>{farmerProfile.stateName}</p>
-                                                    </div>
+                                                            {/* ADDRESS */}
+
+                                                            <div className="profile-form-group">
+                                                                <label>Complete Address</label>
+
+                                                                <textarea
+                                                                    value={profileForm.address}
+                                                                    onChange={(e) =>
+                                                                        setProfileForm(prev => ({
+                                                                            ...prev,
+                                                                            address: e.target.value
+                                                                        }))
+                                                                    }
+                                                                />
+                                                            </div>
 
 
-                                                    <div className="profile-detail">
-                                                        <label>District</label>
-                                                        <p>{farmerProfile.districtName}</p>
-                                                    </div>
+                                                            {/* STATE */}
+
+                                                            <div className="profile-form-group">
+                                                                <label>State</label>
+
+                                                                <select
+                                                                    value={profileForm.stateId}
+                                                                    onChange={handleProfileStateChange}
+                                                                >
+                                                                    <option value="">Select State</option>
+
+                                                                    {states.map(state => (
+                                                                        <option
+                                                                            key={state.id}
+                                                                            value={state.id}
+                                                                        >
+                                                                            {state.stateName}
+                                                                        </option>
+                                                                    ))}
+                                                                </select>
+                                                            </div>
 
 
-                                                    <div className="profile-detail">
-                                                        <label>Mandal</label>
-                                                        <p>{farmerProfile.mandalName}</p>
-                                                    </div>
+                                                            {/* DISTRICT */}
+
+                                                            <div className="profile-form-group">
+                                                                <label>District</label>
+
+                                                                <select
+                                                                    value={profileForm.districtId}
+                                                                    onChange={handleProfileDistrictChange}
+                                                                    disabled={!profileForm.stateId}
+                                                                >
+                                                                    <option value="">Select District</option>
+
+                                                                    {districts.map(district => (
+                                                                        <option
+                                                                            key={district.id}
+                                                                            value={district.id}
+                                                                        >
+                                                                            {district.districtName}
+                                                                        </option>
+                                                                    ))}
+                                                                </select>
+                                                            </div>
 
 
-                                                    <div className="profile-detail">
-                                                        <label>Village</label>
-                                                        <p>{farmerProfile.villageName}</p>
-                                                    </div>
+                                                            {/* MANDAL */}
+
+                                                            <div className="profile-form-group">
+                                                                <label>Mandal</label>
+
+                                                                <select
+                                                                    value={profileForm.mandalId}
+                                                                    onChange={handleProfileMandalChange}
+                                                                    disabled={!profileForm.districtId}
+                                                                >
+                                                                    <option value="">Select Mandal</option>
+
+                                                                    {mandals.map(mandal => (
+                                                                        <option
+                                                                            key={mandal.id}
+                                                                            value={mandal.id}
+                                                                        >
+                                                                            {mandal.mandalName}
+                                                                        </option>
+                                                                    ))}
+                                                                </select>
+                                                            </div>
 
 
-                                                    <div className="profile-detail full-width">
-                                                        <label>Complete Address</label>
-                                                        <p>{farmerProfile.address}</p>
-                                                    </div>
+                                                            {/* VILLAGE */}
+
+                                                            <div className="profile-form-group">
+                                                                <label>Village</label>
+
+                                                                <select
+                                                                    value={profileForm.villageId}
+                                                                    onChange={(e) =>
+                                                                        setProfileForm(prev => ({
+                                                                            ...prev,
+                                                                            villageId: e.target.value
+                                                                        }))
+                                                                    }
+                                                                    disabled={!profileForm.mandalId}
+                                                                >
+                                                                    <option value="">Select Village</option>
+
+                                                                    {villages.map(village => (
+                                                                        <option
+                                                                            key={village.id}
+                                                                            value={village.id}
+                                                                        >
+                                                                            {village.villageName}
+                                                                        </option>
+                                                                    ))}
+                                                                </select>
+                                                            </div>
+
+
+                                                            {/* FORM BUTTONS */}
+
+                                                            <div className="profile-form-actions">
+
+                                                                <button
+                                                                    className="save-profile-btn"
+                                                                    onClick={handleSaveProfile}
+                                                                    disabled={profileSaving}
+                                                                >
+                                                                    {profileSaving
+                                                                        ? "Saving..."
+                                                                        : farmerProfile
+                                                                            ? "Save Changes"
+                                                                            : "Create Profile"}
+                                                                </button>
+
+                                                                {farmerProfile && (
+                                                                    <button
+                                                                        className="cancel-profile-btn"
+                                                                        onClick={() =>
+                                                                            setIsEditingProfile(false)
+                                                                        }
+                                                                        disabled={profileSaving}
+                                                                    >
+                                                                        Cancel
+                                                                    </button>
+                                                                )}
+
+                                                            </div>
+
+                                                        </div>
+
+                                                    ) : farmerProfile ? (
+
+                                                        <>
+
+                                                            {/* PROFILE DETAILS */}
+
+                                                            <div className="farmer-profile-header">
+
+                                                                <div className="farmer-profile-avatar">
+                                                                    {userDetails?.name
+                                                                        ?.charAt(0)
+                                                                        ?.toUpperCase()}
+                                                                </div>
+
+                                                                <div>
+                                                                    <h2>{userDetails?.name}</h2>
+                                                                    <p>{farmerProfile.farmName}</p>
+                                                                    <span>FARMER</span>
+                                                                </div>
+
+                                                            </div>
+
+
+                                                            <div className="farmer-profile-details">
+
+                                                                <div className="profile-detail">
+                                                                    <label>Full Name</label>
+                                                                    <p>{userDetails?.name || "Not available"}</p>
+                                                                </div>
+
+                                                                <div className="profile-detail">
+                                                                    <label>Email Address</label>
+                                                                    <p>{userDetails?.email || "Not available"}</p>
+                                                                </div>
+
+                                                                <div className="profile-detail">
+                                                                    <label>Phone Number</label>
+                                                                    <p>{userDetails?.phone || "Not available"}</p>
+                                                                </div>
+
+                                                                <div className="profile-detail">
+                                                                    <label>Farm Name</label>
+                                                                    <p>{farmerProfile.farmName}</p>
+                                                                </div>
+
+                                                                <div className="profile-detail">
+                                                                    <label>State</label>
+                                                                    <p>{farmerProfile.stateName}</p>
+                                                                </div>
+
+                                                                <div className="profile-detail">
+                                                                    <label>District</label>
+                                                                    <p>{farmerProfile.districtName}</p>
+                                                                </div>
+
+                                                                <div className="profile-detail">
+                                                                    <label>Mandal</label>
+                                                                    <p>{farmerProfile.mandalName}</p>
+                                                                </div>
+
+                                                                <div className="profile-detail">
+                                                                    <label>Village</label>
+                                                                    <p>{farmerProfile.villageName}</p>
+                                                                </div>
+
+                                                                <div className="profile-detail full-width">
+                                                                    <label>Complete Address</label>
+                                                                    <p>{farmerProfile.address}</p>
+                                                                </div>
+
+                                                            </div>
+
+                                                        </>
+
+                                                    ) : (
+
+                                                        <div className="farmer-profile-empty">
+                                                            <h2>Welcome to RaithuNestham! 🌾</h2>
+
+                                                            <p>
+                                                                Complete your farmer profile to get started
+                                                                with your agricultural marketplace.
+                                                            </p>
+
+                                                            <button
+                                                                type="button"
+                                                                onClick={handleCreateProfile}
+                                                                className="farmer-primary-btn"
+                                                            >
+                                                                Create Farmer Profile
+                                                            </button>
+                                                        </div>
+
+                                                    )}
 
                                                 </div>
 
@@ -1530,19 +1625,9 @@ function FarmerDashboard() {
 
                                         )}
 
-                                    </div>
+                                    </section>
 
-                                </>
-
-                            ) : (
-
-                                <p>Unable to load farmer profile.</p>
-
-                            )}
-
-                        </section>
-
-                    )}
+                                )}
 
                 </main>
 

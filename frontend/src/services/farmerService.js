@@ -6,7 +6,17 @@ export const getFarmerProfile = async () => {
     return response.data;
 };
 
-// Update farmer profile
+// Create new farmer profile
+export const createFarmerProfile = async (profileData) => {
+    const response = await api.post(
+        "/api/farmers/profile",
+        profileData
+    );
+
+    return response.data;
+};
+
+// Update existing farmer profile
 export const updateFarmerProfile = async (profileData) => {
     const response = await api.put(
         "/api/farmers/profile",

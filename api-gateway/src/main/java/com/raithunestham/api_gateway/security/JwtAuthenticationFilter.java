@@ -28,13 +28,38 @@ public class JwtAuthenticationFilter implements GlobalFilter, Ordered {
         String path = exchange.getRequest().getURI().getPath();
         String method = exchange.getRequest().getMethod().name();
 
-        // Public authentication endpoints
-        if (path.equals("/api/auth/register")
-                || path.equals("/api/auth/login")
-                || path.equals("/api/auth/bootstrap-admin")) {
+     
+             // Public endpoints - No login required
+                if (path.equals("/api/auth/register")
+                        || path.equals("/api/auth/login")
+                        || path.equals("/api/auth/bootstrap-admin")
 
-            return chain.filter(exchange);
-        }
+                        // Anyone can browse and filter products
+                        || (exchange.getRequest().getMethod()
+                                == org.springframework.http.HttpMethod.GET
+                            && (path.equals("/api/products")
+                                || path.equals("/api/products/search")
+                                || path.equals("/api/products/filter/price")
+                                || path.equals("/api/products/filter/state")
+                                || path.equals("/api/products/filter/district")
+                                || path.equals("/api/products/filter/mandal")
+                                || path.equals("/api/products/filter/village")
+                                || path.matches("/api/products/\\d+")))
+
+                        // Anyone can view Telangana location data
+                        || (exchange.getRequest().getMethod()
+                                == org.springframework.http.HttpMethod.GET
+                            && (path.equals("/api/locations/states")
+                                || path.matches("/api/locations/states/\\d+/districts")
+                                || path.matches("/api/locations/districts/\\d+/mandals")
+                                || path.matches("/api/locations/mandals/\\d+/villages")))
+
+                        // Allow browser CORS preflight requests
+                        || exchange.getRequest().getMethod()
+                                == org.springframework.http.HttpMethod.OPTIONS) {
+
+                    return chain.filter(exchange);
+                }
 
         // Read JWT from Authorization header------------------------------------
         String authHeader = exchange.getRequest()

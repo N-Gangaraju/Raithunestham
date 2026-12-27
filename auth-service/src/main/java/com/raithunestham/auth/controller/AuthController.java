@@ -1,10 +1,12 @@
 package com.raithunestham.auth.controller;
 
 import java.util.List;
+import java.util.Map;
 
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -105,7 +107,18 @@ public class AuthController {
 
 	    return adminBootstrapService.createFirstAdmin(request, setupKey);
 	}
-	
+	@PutMapping("/buyer/profile")
+	@PreAuthorize("hasRole('BUYER')")
+	public UserResponse updateBuyerProfile(
+	        @RequestHeader("X-User-Id") Long userId,
+	        @RequestBody Map<String, String> request) {
+
+	    return authService.updateBuyerProfile(
+	            userId,
+	            request.get("name"),
+	            request.get("phone")
+	    );
+	}
 	
 	
 	

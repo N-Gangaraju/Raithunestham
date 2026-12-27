@@ -19,12 +19,15 @@ import veg1 from "../assets/images/veg-1.jpeg";
 import paddyImage from "../assets/images/paddy.jpg";
 import cottonImage from "../assets/images/cotton.jpg";
 import maizeImage from "../assets/images/maize.jpg";
+import mirchiImage from "../assets/images/mirchi-1.jpg";
 import farm1 from "../assets/images/farm-1.jpg";
 import Navbar from "../components/Navbar";
+import { useState } from "react";
 
 
 function Home() {
 
+    
     const navigate = useNavigate();
     const user = getCurrentUser();
     const loggedIn = isLoggedIn();
@@ -33,6 +36,7 @@ function Home() {
         logoutUser();
         navigate("/login");
     };
+    const [homeSearch, setHomeSearch] = useState("");
   return (
     <div className="home">
 
@@ -78,14 +82,25 @@ function Home() {
               <Search size={23} />
 
               <input
-                type="text"
-                placeholder="Search for crops like paddy, cotton, maize..."
+                  type="text"
+                  placeholder="Search for crops like paddy, cotton, maize..."
+                  value={homeSearch}
+                  onChange={(e) => setHomeSearch(e.target.value)}
+                  onKeyDown={(e) => {
+                      if (e.key === "Enter") {
+                          navigate(`/products?search=${encodeURIComponent(homeSearch)}`);
+                      }
+                  }}
               />
 
-              <button>
-                Explore Products <ArrowRight size={19} />
+              <button
+                  onClick={() => {
+                      navigate(`/products?search=${encodeURIComponent(homeSearch)}`);
+                  }}
+              >
+                  Explore Products <ArrowRight size={19} />
               </button>
-            </div>
+          </div>
 
             {/* TRUST BADGES */}
             <div className="trust-badges">
@@ -321,6 +336,7 @@ function Home() {
 
           <div className="product-card">
             <div className="product-image cotton-bg">
+              <span className="product-badge">Quality</span>
               <img src={cottonImage} alt="Natural Cotton" />
             </div>
             <div className="product-info">
@@ -356,8 +372,29 @@ function Home() {
             </div>
           </div>
 
+          <div className="product-card">
+            <div className="product-image maize-bg">
+              <span className="product-badge">Fresh</span>
+              <img src={mirchiImage} alt="Fresh Mirchi" />
+            </div>
+            <div className="product-info">
+              <span className="product-category">MIRCHI</span>
+              <h3>Fresh Mirchi</h3>
+              <p className="product-location">📍 Jogapur, Telangana</p>
+              <div className="product-bottom">
+                <div>
+                  <strong>₹20.50</strong>
+                  <span>/ KG</span>
+                </div>
+                <span className="stock-label">Available</span>
+              </div>
+            </div>
+          </div>
+
         </div>
 
+          <br />
+          <br />
         <Link to="/products" className="explore-products-btn">
           Explore All Products →
         </Link>

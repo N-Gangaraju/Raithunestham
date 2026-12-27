@@ -51,11 +51,11 @@ public class ProductService {
         return mapToResponse(savedProduct);
     }
 
-    // Get farmer's products
+    // Get farmer's active products
     public List<ProductResponse> getFarmerProducts(Long farmerAuthUserId) {
 
         return productRepository
-                .findByFarmerAuthUserId(farmerAuthUserId)
+                .findByFarmerAuthUserIdAndActiveTrue(farmerAuthUserId)
                 .stream()
                 .map(this::mapToResponse)
                 .toList();
