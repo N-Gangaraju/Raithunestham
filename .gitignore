@@ -1,0 +1,24 @@
+# Environment secrets
+.env
+.env.*
+
+# Java build files
+**/target/
+
+# Node dependencies and builds
+**/node_modules/
+**/dist/
+
+# IDE files
+.idea/
+.vscode/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Database backups and Docker sharing files
+*.sql
+*.tar
+RaithuNestham-Share/
+RaithuNestham-Share.zip
