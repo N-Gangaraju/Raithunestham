@@ -1,3 +1,4 @@
+
 package com.raithunestham.api_gateway.config;
 
 import java.util.Arrays;
@@ -17,11 +18,12 @@ public class CorsConfig {
         CorsConfiguration config = new CorsConfiguration();
 
         config.setAllowedOrigins(
-        	    Arrays.asList(
-        	        "http://localhost",
-        	        "http://localhost:5173"
-        	    )
-        	);
+            Arrays.asList(
+                "http://localhost",
+                "http://localhost:5173",
+                "https://raithunestham-xyl2.onrender.com"
+            )
+        );
 
         config.setAllowedMethods(
             Arrays.asList("GET", "POST", "PUT", "DELETE", "OPTIONS")
