@@ -3,7 +3,7 @@
         <mirror>
             <id>aliyunmaven</id>
             <name>Aliyun Maven Central Mirror</name>
-            <url>https://maven.aliyun.com/repository/central</url>
+			<url>https://repo.maven.apache.org/maven2</url>
             <mirrorOf>central</mirrorOf>
         </mirror>
     </mirrors>
